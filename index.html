@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Registro de Caja</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0f0f;
+    --surface: #1a1a1a;
+    --surface2: #222;
+    --border: #2e2e2e;
+    --accent: #c8f542;
+    --accent-dim: #a0c035;
+    --text: #f0f0f0;
+    --text-dim: #888;
+    --red: #ff4f4f;
+    --green: #c8f542;
+    --radius: 12px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    padding: 24px;
+  }
+
+  h1 {
+    font-size: 2rem;
+    font-weight: 800;
+    letter-spacing: -1px;
+    color: var(--accent);
+    margin-bottom: 4px;
+  }
+
+  .subtitle {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--text-dim);
+    margin-bottom: 32px;
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  @media (max-width: 768px) {
+    .layout { grid-template-columns: 1fr; }
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+  }
+
+  .card h2 {
+    font-size: 0.7rem;
+    font-family: 'DM Mono', monospace;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 20px;
+  }
+
+  .form-group {
+    margin-bottom: 16px;
+  }
+
+  label {
+    display: block;
+    font-size: 0.8rem;
+    font-family: 'DM Mono', monospace;
+    color: var(--text-dim);
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  input, select, textarea {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.9rem;
+    padding: 10px 14px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--accent);
+  }
+
+  input[type="date"]::-webkit-calendar-picker-indicator {
+    filter: invert(1);
+  }
+
+  select option { background: #1a1a1a; }
+
+  .tipo-toggle {
+    display: flex;
+    gap: 8px;
+  }
+
+  .tipo-btn {
+    flex: 1;
+    padding: 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface2);
+    color: var(--text-dim);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.85rem;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.2s;
+    user-select: none;
+  }
+
+  .tipo-btn.active-ingreso {
+    background: rgba(200, 245, 66, 0.1);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .tipo-btn.active-retiro {
+    background: rgba(255, 79, 79, 0.1);
+    border-color: var(--red);
+    color: var(--red);
+  }
+
+  .caja-display {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    font-family: 'DM Mono', monospace;
+    font-size: 1.1rem;
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  .btn-submit {
+    width: 100%;
+    padding: 14px;
+    background: var(--accent);
+    color: #0f0f0f;
+    border: none;
+    border-radius: 8px;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    cursor: pointer;
+    margin-top: 8px;
+    transition: background 0.2s, transform 0.1s;
+  }
+
+  .btn-submit:hover { background: var(--accent-dim); }
+  .btn-submit:active { transform: scale(0.98); }
+
+  /* Historial */
+  .historial-list {
+    max-height: 400px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .historial-list::-webkit-scrollbar { width: 4px; }
+  .historial-list::-webkit-scrollbar-track { background: transparent; }
+  .historial-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  .entry {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    animation: fadeIn 0.3s ease;
+  }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+
+  .entry-left { flex: 1; }
+
+  .entry-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 2px;
+  }
+
+  .entry-tipo {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    font-weight: 500;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 2px 8px;
+    border-radius: 4px;
+  }
+
+  .tipo-I { background: rgba(200,245,66,0.12); color: var(--accent); }
+  .tipo-R { background: rgba(255,79,79,0.12); color: var(--red); }
+
+  .entry-jefe {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--text-dim);
+  }
+
+  .entry-motivo {
+    font-size: 0.82rem;
+    color: var(--text-dim);
+    font-family: 'DM Mono', monospace;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 200px;
+  }
+
+  .entry-right { text-align: right; }
+
+  .entry-monto {
+    font-family: 'DM Mono', monospace;
+    font-size: 1rem;
+    font-weight: 500;
+  }
+
+  .monto-I { color: var(--accent); }
+  .monto-R { color: var(--red); }
+
+  .entry-fecha {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--text-dim);
+    margin-top: 2px;
+  }
+
+  .entry-delete {
+    background: none;
+    border: none;
+    color: var(--text-dim);
+    cursor: pointer;
+    font-size: 0.8rem;
+    padding: 4px;
+    opacity: 0.5;
+    transition: opacity 0.2s;
+  }
+  .entry-delete:hover { opacity: 1; color: var(--red); }
+
+  .empty-state {
+    text-align: center;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.8rem;
+    color: var(--text-dim);
+    padding: 32px 0;
+  }
+
+  /* Balance */
+  .balance-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+
+  .tab-btn {
+    flex: 1;
+    padding: 8px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface2);
+    color: var(--text-dim);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    cursor: pointer;
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    transition: all 0.2s;
+  }
+
+  .tab-btn.active {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(200,245,66,0.07);
+  }
+
+  .balance-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .stat-box {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 12px;
+    text-align: center;
+  }
+
+  .stat-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-dim);
+    margin-bottom: 6px;
+  }
+
+  .stat-value {
+    font-family: 'DM Mono', monospace;
+    font-size: 1.1rem;
+    font-weight: 500;
+  }
+
+  .result-box {
+    background: var(--surface2);
+    border-radius: 8px;
+    padding: 16px;
+    text-align: center;
+    border: 1px solid var(--border);
+  }
+
+  .result-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--text-dim);
+    margin-bottom: 8px;
+  }
+
+  .result-value {
+    font-family: 'DM Mono', monospace;
+    font-size: 2rem;
+    font-weight: 700;
+  }
+
+  .result-positive { color: var(--accent); }
+  .result-negative { color: var(--red); }
+
+  .result-badge {
+    display: inline-block;
+    margin-top: 6px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 3px 12px;
+    border-radius: 20px;
+  }
+
+  .badge-pos { background: rgba(200,245,66,0.1); color: var(--accent); }
+  .badge-neg { background: rgba(255,79,79,0.1); color: var(--red); }
+
+  .header-bar {
+    max-width: 1100px;
+    margin: 0 auto 28px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+  }
+
+  .btn-clear {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    padding: 6px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    transition: all 0.2s;
+  }
+  .btn-clear:hover { border-color: var(--red); color: var(--red); }
+
+  .span-full { grid-column: 1 / -1; }
+
+  /* Ranking */
+  .ranking-list {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+
+  @media (max-width: 768px) {
+    .ranking-list { grid-template-columns: 1fr; }
+  }
+
+  .ranking-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px 16px;
+    position: relative;
+    transition: border-color 0.2s;
+  }
+
+  .ranking-card.rank-1 { border-color: #ffd700; }
+  .ranking-card.rank-2 { border-color: #aaa; }
+  .ranking-card.rank-3 { border-color: #cd7f32; }
+
+  .ranking-medal {
+    font-size: 1.4rem;
+    position: absolute;
+    top: 14px;
+    right: 14px;
+  }
+
+  .ranking-pos {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--text-dim);
+    margin-bottom: 4px;
+  }
+
+  .ranking-name {
+    font-size: 1.3rem;
+    font-weight: 800;
+    margin-bottom: 2px;
+  }
+
+  .ranking-role {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 14px;
+  }
+
+  .ranking-stats {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .ranking-stat {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+  }
+
+  .ranking-stat-label { color: var(--text-dim); }
+
+  .ranking-bar-wrap {
+    background: var(--border);
+    border-radius: 4px;
+    height: 4px;
+    flex: 1;
+    margin: 0 10px;
+    overflow: hidden;
+  }
+
+  .ranking-bar {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.6s ease;
+  }
+
+  .ranking-net {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.85rem;
+    font-weight: 500;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .badge-especial {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    font-weight: 500;
+    letter-spacing: 1px;
+    padding: 2px 8px;
+    border-radius: 4px;
+  }
+  .badge-premio { background: rgba(255,215,0,0.15); color: #ffd700; }
+  .badge-ranking { background: rgba(100,180,255,0.15); color: #64b4ff; }
+  .badge-encargado { background: rgba(150,100,255,0.15); color: #b48eff; }
+  .badge-otros { background: rgba(200,200,200,0.1); color: #bbb; }
+
+  .ranking-net-label {
+    color: var(--text-dim);
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+</style>
+</head>
+<body>
+
+<div class="header-bar">
+  <div>
+    <h1>💰 Registro de Caja</h1>
+    <div class="subtitle">// control de movimientos</div>
+  </div>
+  <button class="btn-clear" onclick="clearAll()">Borrar todo</button>
+</div>
+
+<div class="layout">
+
+  <!-- FORMULARIO -->
+  <div class="card">
+    <h2>// Nuevo Movimiento</h2>
+
+    <div class="form-group">
+      <label>Fecha</label>
+      <input type="date" id="fecha">
+    </div>
+
+    <div class="form-group">
+      <label>Jefatura / Responsable</label>
+      <select id="jefatura" onchange="onJefaturaChange()">
+        <option value="">— Seleccionar —</option>
+        <option value="Lili">Lili</option>
+        <option value="Nate">Nate</option>
+        <option value="Jonny">Jonny</option>
+        <option value="Ranking">Ranking</option>
+        <option value="Encargado de Negocio">Encargado de Negocio</option>
+        <option value="Premio">Premio</option>
+        <option value="__otros__">Otros…</option>
+      </select>
+      <input type="text" id="jefatura-otros" placeholder="Especifica quién…" style="margin-top:8px;display:none;">
+    </div>
+
+    <div class="form-group">
+      <label>Tipo</label>
+      <div class="tipo-toggle">
+        <div class="tipo-btn active-ingreso" id="btn-ingreso" onclick="setTipo('I')">▲ Ingresado</div>
+        <div class="tipo-btn" id="btn-retiro" onclick="setTipo('R')">▼ Retirado</div>
+      </div>
+      <input type="hidden" id="tipo" value="I">
+    </div>
+
+    <div class="form-group">
+      <label>Cantidad (€)</label>
+      <input type="number" id="cantidad" min="0.01" step="0.01" placeholder="0.00">
+    </div>
+
+    <div class="form-group">
+      <label>Motivo</label>
+      <textarea id="motivo" rows="2" placeholder="Describe el motivo..."></textarea>
+    </div>
+
+    <div class="form-group">
+      <label>Dinero en Caja (€)</label>
+      <div class="caja-display" id="caja-display">0.00 €</div>
+    </div>
+
+    <button class="btn-submit" onclick="addEntry()">Registrar Movimiento</button>
+  </div>
+
+  <!-- BALANCE -->
+  <div class="card">
+    <h2>// Balance</h2>
+
+    <div class="balance-tabs">
+      <div class="tab-btn active" id="tab-sem" onclick="setTab('semanal')">Semanal</div>
+      <div class="tab-btn" id="tab-men" onclick="setTab('mensual')">Mensual</div>
+    </div>
+
+    <div class="balance-stats">
+      <div class="stat-box">
+        <div class="stat-label">Ingresos</div>
+        <div class="stat-value monto-I" id="bal-ingresos">0.00 €</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Retirados</div>
+        <div class="stat-value monto-R" id="bal-retirados">0.00 €</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Movimientos</div>
+        <div class="stat-value" id="bal-count">0</div>
+      </div>
+    </div>
+
+    <div class="result-box">
+      <div class="result-label">Resultado del Período</div>
+      <div class="result-value" id="bal-resultado">0.00 €</div>
+      <div id="bal-badge" class="result-badge badge-pos">Beneficio</div>
+    </div>
+  </div>
+
+  <!-- RANKING -->
+  <div class="card span-full">
+    <h2>// Ranking · Encargados de Negocio</h2>
+    <div id="ranking-list" class="ranking-list"></div>
+  </div>
+
+  <!-- HISTORIAL -->
+  <div class="card span-full">
+    <h2>// Historial de Movimientos</h2>
+    <div class="historial-list" id="historial">
+      <div class="empty-state">No hay movimientos registrados aún.</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // ─── Estado ────────────────────────────────────────────────────────────────
+  let entries = JSON.parse(localStorage.getItem('caja_entries') || '[]');
+  let cajaDinero = parseFloat(localStorage.getItem('caja_saldo') || '0');
+  let currentTab = 'semanal';
+
+  // Fecha por defecto = hoy
+  document.getElementById('fecha').valueAsDate = new Date();
+
+  function save() {
+    localStorage.setItem('caja_entries', JSON.stringify(entries));
+    localStorage.setItem('caja_saldo', cajaDinero.toString());
+  }
+
+  // ─── Jefatura otros ────────────────────────────────────────────────────────
+  function onJefaturaChange() {
+    const sel = document.getElementById('jefatura').value;
+    const otrosInput = document.getElementById('jefatura-otros');
+    otrosInput.style.display = sel === '__otros__' ? 'block' : 'none';
+    if (sel !== '__otros__') otrosInput.value = '';
+  }
+
+  // ─── Tipo toggle ───────────────────────────────────────────────────────────
+  function setTipo(t) {
+    document.getElementById('tipo').value = t;
+    const bI = document.getElementById('btn-ingreso');
+    const bR = document.getElementById('btn-retiro');
+    bI.className = 'tipo-btn' + (t === 'I' ? ' active-ingreso' : '');
+    bR.className = 'tipo-btn' + (t === 'R' ? ' active-retiro' : '');
+  }
+
+  // ─── Añadir entrada ────────────────────────────────────────────────────────
+  function addEntry() {
+    const fecha = document.getElementById('fecha').value;
+    let jefatura = document.getElementById('jefatura').value;
+    if (jefatura === '__otros__') {
+      jefatura = document.getElementById('jefatura-otros').value.trim();
+      if (!jefatura) return alert('Por favor especifica quién en el campo "Otros".');
+    }
+    const tipo = document.getElementById('tipo').value;
+    const cantidad = parseFloat(document.getElementById('cantidad').value);
+    const motivo = document.getElementById('motivo').value.trim();
+
+    if (!fecha) return alert('Por favor introduce una fecha.');
+    if (!jefatura) return alert('Por favor selecciona una jefatura.');
+    if (!cantidad || cantidad <= 0) return alert('Por favor introduce una cantidad válida.');
+
+    if (tipo === 'I') cajaDinero += cantidad;
+    else {
+      if (cantidad > cajaDinero) {
+        if (!confirm('La cantidad supera el saldo en caja. ¿Continuar igualmente?')) return;
+      }
+      cajaDinero -= cantidad;
+    }
+
+    const entry = {
+      id: Date.now(),
+      fecha,
+      jefatura,
+      tipo,
+      cantidad,
+      motivo: motivo || '—',
+      saldoTras: cajaDinero
+    };
+
+    entries.unshift(entry);
+    save();
+    render();
+    updateCajaDisplay();
+    updateBalance();
+    updateRanking();
+
+    // Reset form
+    document.getElementById('cantidad').value = '';
+    document.getElementById('motivo').value = '';
+    document.getElementById('jefatura-otros').style.display = 'none';
+    document.getElementById('jefatura-otros').value = '';
+  }
+
+  // ─── Eliminar entrada ──────────────────────────────────────────────────────
+  function deleteEntry(id) {
+    if (!confirm('¿Eliminar este movimiento?')) return;
+    const e = entries.find(x => x.id === id);
+    if (!e) return;
+
+    // Revertir saldo
+    if (e.tipo === 'I') cajaDinero -= e.cantidad;
+    else cajaDinero += e.cantidad;
+
+    entries = entries.filter(x => x.id !== id);
+    save();
+    render();
+    updateCajaDisplay();
+    updateBalance();
+    updateRanking();
+  }
+
+  // ─── Render historial ──────────────────────────────────────────────────────
+  function render() {
+    const container = document.getElementById('historial');
+    if (entries.length === 0) {
+      container.innerHTML = '<div class="empty-state">No hay movimientos registrados aún.</div>';
+      return;
+    }
+
+    container.innerHTML = entries.map(e => {
+      const encargados = ['Lili', 'Nate', 'Jonny'];
+      let jefeBadge = '';
+      if (e.jefatura === 'Premio') jefeBadge = '<span class="badge-especial badge-premio">🏆 Premio</span>';
+      else if (e.jefatura === 'Ranking') jefeBadge = '<span class="badge-especial badge-ranking">📊 Ranking</span>';
+      else if (e.jefatura === 'Encargado de Negocio') jefeBadge = '<span class="badge-especial badge-encargado">💼 Enc. Negocio</span>';
+      else if (!encargados.includes(e.jefatura)) jefeBadge = `<span class="badge-especial badge-otros">👤 ${e.jefatura}</span>`;
+      else jefeBadge = `<span class="entry-jefe">${e.jefatura}</span>`;
+      return `
+      <div class="entry">
+        <div class="entry-left">
+          <div class="entry-header">
+            <span class="entry-tipo tipo-${e.tipo}">${e.tipo === 'I' ? '▲ Ingresado' : '▼ Retirado'}</span>
+            ${jefeBadge}
+          </div>
+          <div class="entry-motivo" title="${e.motivo}">${e.motivo}</div>
+        </div>
+        <div class="entry-right">
+          <div class="entry-monto monto-${e.tipo}">${e.tipo === 'I' ? '+' : '-'}${fmt(e.cantidad)}</div>
+          <div class="entry-fecha">${formatDate(e.fecha)} · caja: ${fmt(e.saldoTras)}</div>
+        </div>
+        <button class="entry-delete" onclick="deleteEntry(${e.id})" title="Eliminar">✕</button>
+      </div>
+    `;
+    }).join('');
+  }
+
+  // ─── Display caja ──────────────────────────────────────────────────────────
+  function updateCajaDisplay() {
+    document.getElementById('caja-display').textContent = fmt(cajaDinero);
+  }
+
+  // ─── Balance tabs ──────────────────────────────────────────────────────────
+  function setTab(t) {
+    currentTab = t;
+    document.getElementById('tab-sem').className = 'tab-btn' + (t === 'semanal' ? ' active' : '');
+    document.getElementById('tab-men').className = 'tab-btn' + (t === 'mensual' ? ' active' : '');
+    updateBalance();
+  }
+
+  function updateBalance() {
+    const now = new Date();
+    let filtered;
+
+    if (currentTab === 'semanal') {
+      // Semana actual (lunes a domingo)
+      const day = now.getDay() === 0 ? 6 : now.getDay() - 1; // 0=lunes
+      const lunes = new Date(now);
+      lunes.setDate(now.getDate() - day);
+      lunes.setHours(0,0,0,0);
+      filtered = entries.filter(e => new Date(e.fecha) >= lunes);
+    } else {
+      // Mes actual
+      filtered = entries.filter(e => {
+        const d = new Date(e.fecha);
+        return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+      });
+    }
+
+    const ingresos = filtered.filter(e => e.tipo === 'I').reduce((s, e) => s + e.cantidad, 0);
+    const retirados = filtered.filter(e => e.tipo === 'R').reduce((s, e) => s + e.cantidad, 0);
+    const resultado = ingresos - retirados;
+
+    document.getElementById('bal-ingresos').textContent = '+' + fmt(ingresos);
+    document.getElementById('bal-retirados').textContent = '-' + fmt(retirados);
+    document.getElementById('bal-count').textContent = filtered.length;
+
+    const resEl = document.getElementById('bal-resultado');
+    const badgeEl = document.getElementById('bal-badge');
+    resEl.textContent = (resultado >= 0 ? '+' : '') + fmt(resultado);
+    resEl.className = 'result-value ' + (resultado >= 0 ? 'result-positive' : 'result-negative');
+    badgeEl.textContent = resultado >= 0 ? 'Beneficio' : 'Pérdida';
+    badgeEl.className = 'result-badge ' + (resultado >= 0 ? 'badge-pos' : 'badge-neg');
+  }
+
+  // ─── Ranking ───────────────────────────────────────────────────────────────
+  const PERSONAS = ['Lili', 'Nate', 'Jonny'];
+  const MEDALS = ['🥇', '🥈', '🥉'];
+  const BAR_COLORS = ['#ffd700', '#aaa', '#cd7f32'];
+
+  function updateRanking() {
+    const stats = PERSONAS.map(name => {
+      const mine = entries.filter(e => e.jefatura === name);
+      const ingresos = mine.filter(e => e.tipo === 'I').reduce((s, e) => s + e.cantidad, 0);
+      const retirados = mine.filter(e => e.tipo === 'R').reduce((s, e) => s + e.cantidad, 0);
+      const net = ingresos - retirados;
+      return { name, ingresos, retirados, net, count: mine.length };
+    });
+
+    // Ordenar por neto descendente
+    stats.sort((a, b) => b.net - a.net);
+
+    const maxIngresos = Math.max(...stats.map(s => s.ingresos), 1);
+    const maxRetirados = Math.max(...stats.map(s => s.retirados), 1);
+
+    const container = document.getElementById('ranking-list');
+    container.innerHTML = stats.map((s, i) => {
+      const netColor = s.net >= 0 ? 'var(--accent)' : 'var(--red)';
+      const netSign = s.net >= 0 ? '+' : '';
+      return `
+        <div class="ranking-card rank-${i+1}">
+          <div class="ranking-medal">${MEDALS[i]}</div>
+          <div class="ranking-pos">#${i+1} Puesto</div>
+          <div class="ranking-name">${s.name}</div>
+          <div class="ranking-role">Jefatura</div>
+          <div class="ranking-stats">
+            <div class="ranking-stat">
+              <span class="ranking-stat-label" style="color:var(--accent)">Ingresos</span>
+              <div class="ranking-bar-wrap"><div class="ranking-bar" style="width:${(s.ingresos/maxIngresos)*100}%;background:var(--accent)"></div></div>
+              <span style="color:var(--accent)">${fmt(s.ingresos)}</span>
+            </div>
+            <div class="ranking-stat">
+              <span class="ranking-stat-label" style="color:var(--red)">Retirados</span>
+              <div class="ranking-bar-wrap"><div class="ranking-bar" style="width:${(s.retirados/maxRetirados)*100}%;background:var(--red)"></div></div>
+              <span style="color:var(--red)">${fmt(s.retirados)}</span>
+            </div>
+          </div>
+          <div class="ranking-net">
+            <span class="ranking-net-label">Neto · ${s.count} movimientos</span>
+            <span style="color:${netColor};font-size:1rem">${netSign}${fmt(s.net)}</span>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // ─── Borrar todo ───────────────────────────────────────────────────────────
+  function clearAll() {
+    if (!confirm('¿Borrar todos los movimientos y resetear la caja a 0?')) return;
+    entries = [];
+    cajaDinero = 0;
+    save();
+    render();
+    updateCajaDisplay();
+    updateBalance();
+    updateRanking();
+  }
+
+  // ─── Utilidades ────────────────────────────────────────────────────────────
+  function fmt(n) {
+    return n.toFixed(2).replace('.', ',') + ' €';
+  }
+
+  function formatDate(s) {
+    const [y, m, d] = s.split('-');
+    return `${d}/${m}/${y}`;
+  }
+
+  // ─── Init ──────────────────────────────────────────────────────────────────
+  render();
+  updateCajaDisplay();
+  updateBalance();
+  updateRanking();
+</script>
+</body>
+</html>
